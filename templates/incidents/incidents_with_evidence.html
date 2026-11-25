@@ -11,25 +11,27 @@
 <div class="card">
   <table class="data">
     <thead>
-      <tr><th>#</th><th>When</th><th>Status</th><th>Evidence</th></tr>
+      <tr>
+        <th>Date / Time</th>
+        <th>Category</th>
+        <th>Barangay</th>
+        <th>Status</th>
+        <th>Evidence</th>
+      </tr>
     </thead>
     <tbody>
       {% for r in reports %}
       <tr>
-        <td>{{ r.pk }}</td>
-        <td>{{ r.occurrence_timestamp|date:"M d, Y h:i A" }}</td>
-        <td>{{ r.status }}</td>
+        <td>{{ r.occurrence_timestamp|date:"M j, Y g:i A" }}</td>
+        <td>{{ r.category }}</td>
+        <td>{{ r.barangay.name|default:"-" }}</td>
+        <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
         <td><a href="{% url 'incidents:evidence' r.pk %}">{{ r.evidence_files.count }} file(s)</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="4">No incidents have evidence yet.</td></tr>
+      <tr><td colspan="5">No incidents have evidence yet.</td></tr>
       {% endfor %}
     </tbody>
   </table>
-</div>
-
-<div class="card" style="margin-top: 22px;">
-  <h3>Generated SQL (SUBQUERY)</h3>
-  <pre style="white-space: pre-wrap; font-size: 12px; margin: 0;">{{ sql }}</pre>
 </div>
 {% endblock %}
