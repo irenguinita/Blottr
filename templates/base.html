@@ -29,6 +29,9 @@
     <a href="{% url 'user_settings:settings' %}" class="{% if request.resolver_match.app_name == 'user_settings' %}active{% endif %}">Settings</a>
     <a href="{% url 'incidents:list' %}" class="{% if request.resolver_match.url_name == 'list' %}active{% endif %}">Incident Log</a>
     <a href="{% url 'incidents:map' %}" class="{% if request.resolver_match.url_name == 'map' %}active{% endif %}">Hotspot Map</a>
+    {% if request.user.profile.role == "station_admin" %}
+      <a href="{% url 'incidents:report_history' %}" class="{% if request.resolver_match.url_name == 'report_history' %}active{% endif %}">Report History</a>
+    {% endif %}
     <a href="{% url 'login:logout' %}" class="logout">Log out</a>
   </nav>
 
