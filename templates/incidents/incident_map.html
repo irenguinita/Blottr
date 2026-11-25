@@ -6,7 +6,7 @@
   <div class="page-head">
     <div>
       <h1 class="page-title">Hotspot &amp; Heatmap Viewer</h1>
-      <p class="page-sub">Incident density and locations. Filter by category.</p>
+      <p class="page-sub">Incident density and locations. Filter by date range and category.</p>
     </div>
     <div class="field" style="min-width:220px;">
       <label for="catFilter">Category</label>
@@ -15,6 +15,21 @@
         {% for c in categories %}<option value="{{ c.category_name }}">{{ c.category_name }}</option>{% endfor %}
       </select>
     </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 22px;">
+    <form method="get" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+      <div class="field" style="margin-bottom:0;">
+        <label for="date_from">From</label>
+        <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label for="date_to">To</label>
+        <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+      </div>
+      <button type="submit" class="btn">Apply</button>
+      <a href="{% url 'incidents:map' %}" class="btn btn-secondary">Clear</a>
+    </form>
   </div>
 
   <div class="card">
