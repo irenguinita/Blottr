@@ -65,11 +65,9 @@ def incident_create(request):
 @login_required(login_url="login:login")
 def incident_list(request):
     reports = IncidentReport.objects.select_related("category", "barangay", "user")[:50]
-    context = {
-        "reports": reports,
-        "sql": str(reports.query),    
-    }
-    return render(request, "incidents/incident_list.html", context)
+    print("\n--- JOIN SQL ---")
+    print(reports.query)
+    return render(request, "incidents/incident_list.html", {"reports": reports})
 
 
 @login_required(login_url="login:login")
@@ -90,6 +88,7 @@ def incident_map(request):
         "incidents/incident_map.html",
         {"points": points, "categories": categories},
     )
+
 
 @login_required(login_url="login:login")
 def evidence_vault(request, pk):
@@ -116,6 +115,7 @@ def evidence_vault(request, pk):
         "incidents/evidence_vault.html",
         {"report": report, "form": form, "files": report.evidence_files.all()},
     )
+
 
 @login_required(login_url="login:login")
 def report_generator(request):
@@ -189,21 +189,19 @@ def report_generator(request):
 
     return render(request, "incidents/report.html", context)
 
+
 @login_required(login_url="login:login")
 def incidents_with_evidence(request):
-    # INNER query: IDs of incidents that have at least one evidence file
     report_ids_with_files = EvidenceFile.objects.values("report_id")
 
-    # OUTER query: only incidents whose id appears in the inner query
-    reports = IncidentReport.objects.filter(
+    reports = IncidentReport.objects.select_related("category", "barangay").filter(
         id__in=Subquery(report_ids_with_files)
     ).order_by("-occurrence_timestamp")
 
-    context = {
-        "reports": reports,
-        "sql": str(reports.query),   # shows the nested SELECT
-    }
-    return render(request, "incidents/incidents_with_evidence.html", context)
+    print("\n--- SUBQUERY SQL ---")
+    print(reports.query)
+    return render(request, "incidents/incidents_with_evidence.html", {"reports": reports})
+
 
 @login_required(login_url="login:login")
 @station_admin_required
