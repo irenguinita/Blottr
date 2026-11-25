@@ -13,6 +13,23 @@
       <input type="text" id="username" name="username" required autofocus>
     </div>
     <div class="field">
+      <label for="role">Role</label>
+      <select id="role" name="role" required>
+        {% for value, label in roles %}
+          <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="station">Assigned station (optional)</label>
+      <select id="station" name="station">
+        <option value="">— None —</option>
+        {% for s in stations %}
+          <option value="{{ s.id }}">{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
       <label for="password">Password</label>
       <input type="password" id="password" name="password" required>
     </div>
