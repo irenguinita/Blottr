@@ -30,4 +30,35 @@
       </form>
     </div>
   </div>
+
+  <div class="card" style="margin-top: 22px;">
+    <h3>My Recent Incident Entries</h3>
+    <p class="meta">The last 10 incidents you recorded.</p>
+    <table class="data">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>When</th>
+          <th>Category</th>
+          <th>Barangay</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in history %}
+        <tr>
+          <td>{{ r.pk }}</td>
+          <td>{{ r.occurrence_timestamp|date:"M d, Y h:i A" }}</td>
+          <td>{{ r.category.category_name }}</td>
+          <td>{{ r.barangay.name|default:"—" }}</td>
+          <td>{{ r.get_status_display }}</td>
+          <td><a href="{% url 'incidents:evidence' r.pk %}">Evidence</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">You haven't recorded any incidents yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 {% endblock %}
