@@ -1,8 +1,12 @@
+from functools import wraps
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+
+from apps.user_profile.models import Profile
 
 from .forms import EvidenceUploadForm, IncidentReportForm, ReportFilterForm
 from .models import (
@@ -11,10 +15,27 @@ from .models import (
     IncidentCategory,
     IncidentReport,
 )
+
 DEFAULT_CATEGORIES = [
     "Theft", "Robbery", "Assault", "Vandalism", "Traffic Accident",
     "Public Disturbance", "Domestic Dispute", "Missing Person", "Other",
 ]
+
+
+def station_admin_required(view_func):
+    """Only let Station Admins into the view; everyone else goes to the dashboard."""
+
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        is_admin = Profile.objects.filter(
+            user=request.user, role=Profile.ROLE_STATION_ADMIN
+        ).exists()
+        if not is_admin:
+            messages.error(request, "Only Station Admins can open that page.")
+            return redirect("home:home")
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
 
 
 def _ensure_categories():
@@ -185,6 +206,7 @@ def incidents_with_evidence(request):
     return render(request, "incidents/incidents_with_evidence.html", context)
 
 @login_required(login_url="login:login")
+@station_admin_required
 def report_history(request):
     reports = GeneratedReport.objects.select_related(
         "generated_by", "barangay"
