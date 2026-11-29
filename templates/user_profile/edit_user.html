@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Edit Role{% endblock %}
+{% block content %}
+  <h1 class="page-title">Edit Role: {{ target.username }}</h1>
+  <p class="page-sub">Officers and Station Admins are assigned to {{ station.name }} automatically.</p>
+
+  <div class="card">
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
+        {{ form.role }}
+        {% for e in form.role.errors %}<div class="err">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="field">
+        <label for="{{ form.barangay.id_for_label }}">{{ form.barangay.label }}</label>
+        {{ form.barangay }}
+        {% for e in form.barangay.errors %}<div class="err">{{ e }}</div>{% endfor %}
+      </div>
+      <button type="submit" class="btn">Save role</button>
+      <a href="{% url 'user_profile:manage_users' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+  </div>
+{% endblock %}
