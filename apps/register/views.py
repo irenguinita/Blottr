@@ -3,58 +3,80 @@ REGISTER feature — owns account creation. Kept separate from Login,
 even though both touch the User model, because they're different
 business capabilities (create vs. authenticate).
 """
-from django.contrib.auth.models import User
-from django.shortcuts import render, redirect
 from django.contrib import messages
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.shortcuts import redirect, render
 
-from apps.incidents.models import Station
+from apps.incidents.models import Barangay, Station
 from apps.user_profile.models import Profile
+
+# Station Admin is deliberately left out: only an existing admin can assign it.
+SELF_REGISTER_ROLES = [
+    (Profile.ROLE_OFFICER, "Police Officer"),
+    (Profile.ROLE_BARANGAY_DESK, "Barangay Desk"),
+]
+
+
+def _find(model, pk):
+    """Return the row with this id, or None if the id is empty or invalid."""
+    if pk and pk.isdecimal():
+        return model.objects.filter(pk=pk).first()
+    return None
 
 
 def _form_context(**extra):
     """Data the register template needs every time it is rendered."""
     context = {
-        "roles": Profile.ROLE_CHOICES,
+        "roles": SELF_REGISTER_ROLES,
         "stations": Station.objects.order_by("name"),
+        "barangays": Barangay.objects.order_by("name"),
     }
     context.update(extra)
     return context
 
 
 def register_view(request):
-    if request.method == "POST":
-        username = request.POST.get("username")
-        password = request.POST.get("password")
-        confirm_password = request.POST.get("confirm_password")
-        role = request.POST.get("role")
-        station_id = request.POST.get("station")
+    if request.method != "POST":
+        return render(request, "register/register.html", _form_context())
 
-        if password != confirm_password:
-            return render(request, "register/register.html", _form_context(
-                error="Passwords do not match."
-            ))
+    username = request.POST.get("username", "").strip()
+    password = request.POST.get("password", "")
+    confirm_password = request.POST.get("confirm_password", "")
+    role = request.POST.get("role", "")
+    station = None
+    barangay = None
+    error = None
 
-        if User.objects.filter(username=username).exists():
-            return render(request, "register/register.html", _form_context(
-                error="Username already exists."
-            ))
+    if not username or not password:
+        error = "Username and password are required."
+    elif password != confirm_password:
+        error = "Passwords do not match."
+    elif User.objects.filter(username=username).exists():
+        error = "Username already exists."
+    elif role == Profile.ROLE_OFFICER:
+        station = _find(Station, request.POST.get("station"))
+        if station is None:
+            error = "Police Officers must choose a station."
+    elif role == Profile.ROLE_BARANGAY_DESK:
+        barangay = _find(Barangay, request.POST.get("barangay"))
+        if barangay is None:
+            error = "Barangay Desk accounts must choose a barangay."
+    else:
+        error = "Please choose a valid role."
 
-        valid_roles = [value for value, label in Profile.ROLE_CHOICES]
-        if role not in valid_roles:
-            return render(request, "register/register.html", _form_context(
-                error="Please choose a valid role."
-            ))
+    if error:
+        return render(request, "register/register.html", _form_context(
+            error=error, values=request.POST
+        ))
 
-        # Station is optional; an empty or unknown id just means "no station".
-        station = Station.objects.filter(pk=station_id).first() if station_id else None
-
+    # Save both rows together: if one fails, neither is kept
+    with transaction.atomic():
         user = User.objects.create_user(username=username, password=password)
-        profile, _ = Profile.objects.get_or_create(user=user)
-        profile.role = role
-        profile.station = station
-        profile.save()
+        Profile.objects.update_or_create(
+            user=user,
+            defaults={"role": role, "station": station, "barangay": barangay},
+        )
 
-        messages.success(request, "Account created! You can now log in.")
-        return redirect("login:login")
-
-    return render(request, "register/register.html", _form_context())
+    messages.success(request, "Account created! You can now log in.")
+    return redirect("login:login")
