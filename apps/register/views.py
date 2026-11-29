@@ -72,11 +72,12 @@ def register_view(request):
 
     # Save both rows together: if one fails, neither is kept
     with transaction.atomic():
-        user = User.objects.create_user(username=username, password=password)
+        user = User.objects.create_user(
+            username=username, password=password, is_active=False
+        )
         Profile.objects.update_or_create(
             user=user,
             defaults={"role": role, "station": station, "barangay": barangay},
         )
-
-    messages.success(request, "Account created! You can now log in.")
+    messages.success(request, "Account created! A Station Admin must approve it before you can log in.")
     return redirect("login:login")
