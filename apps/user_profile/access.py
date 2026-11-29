@@ -68,3 +68,13 @@ def role_required(*roles):
         return login_required(wrapper, login_url="login:login")
 
     return decorator
+
+def landing_page(user):
+    """The page each role sees right after logging in."""
+    profile = get_profile(user)
+    role = profile.role if profile else None
+    if role == Profile.ROLE_BARANGAY_DESK:
+        return "incidents:list"
+    if role == Profile.ROLE_OFFICER:
+        return "incidents:map"
+    return "home:home"
