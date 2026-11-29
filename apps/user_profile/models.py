@@ -26,5 +26,14 @@ class Profile(models.Model):
         related_name="profiles",
     )
 
+    # Only used by Barangay Desk accounts
+    barangay = models.ForeignKey(
+        "incidents.Barangay",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="desk_profiles",
+    )
+
     def __str__(self):
         return self.user.username

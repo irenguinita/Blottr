@@ -12,10 +12,17 @@ class IncidentCategory(models.Model):
     def __str__(self):
         return self.category_name
 
-
 class Barangay(models.Model):
     name = models.CharField(max_length=100)
     city = models.CharField(max_length=100, default="Cebu City")
+    # The police station that COVERS this barangay (one station covers many)
+    station = models.ForeignKey(
+        "Station",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="covered_barangays",
+    )
 
     class Meta:
         ordering = ["name"]
