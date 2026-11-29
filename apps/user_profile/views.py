@@ -1,6 +1,8 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.shortcuts import render, redirect
+from .access import visible_incidents
+from .models import Profile
 
 from apps.incidents.models import IncidentReport
 
@@ -19,9 +21,10 @@ def profile_view(request):
         messages.success(request, "Profile updated.")
         return redirect("user_profile:profile")
 
-    # The user's own 10 most recent incident entries
+    # The user's own 10 most recent entries that are still in their area
     history = (
-        IncidentReport.objects.filter(user=request.user)
+        visible_incidents(request.user)
+        .filter(user=request.user)
         .select_related("category", "barangay")
         .order_by("-occurrence_timestamp")[:10]
     )

@@ -20,7 +20,7 @@
         <span>Spatial Incident Management System</span>
       </div>
     </div>
-    <div class="userbox">Signed in as <strong>{{ request.user.username }}</strong></div>
+    <div class="userbox">Signed in as <strong>{{ request.user.username }}</strong>{% if request.user.profile %} ({{ request.user.profile.get_role_display }}){% endif %}</div>
   </header>
 
   <nav class="mainnav">
@@ -30,6 +30,7 @@
     <a href="{% url 'incidents:list' %}" class="{% if request.resolver_match.url_name == 'list' %}active{% endif %}">Incident Log</a>
     <a href="{% url 'incidents:map' %}" class="{% if request.resolver_match.url_name == 'map' %}active{% endif %}">Hotspot Map</a>
     {% if request.user.profile.role == "station_admin" %}
+      <a href="{% url 'incidents:report' %}" class="{% if request.resolver_match.url_name == 'report' %}active{% endif %}">Reports</a>
       <a href="{% url 'incidents:report_history' %}" class="{% if request.resolver_match.url_name == 'report_history' %}active{% endif %}">Report History</a>
     {% endif %}
     <a href="{% url 'login:logout' %}" class="logout">Log out</a>
