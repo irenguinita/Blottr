@@ -1,6 +1,6 @@
 from django import forms
 from .models import IncidentReport, Barangay
-
+from apps.user_profile.access import allowed_barangays
 
 class IncidentReportForm(forms.ModelForm):
     occurrence_timestamp = forms.DateTimeField(
@@ -37,8 +37,10 @@ class IncidentReportForm(forms.ModelForm):
             "longitude": {"required": "Click the map to drop a pin on the incident location."},
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        # Only this user's barangays are listed AND accepted on submit
+        self.fields["barangay"].queryset = allowed_barangays(user)
         self.fields["barangay"].required = True
         self.fields["barangay"].empty_label = "Select barangay"
 
@@ -86,11 +88,15 @@ class ReportFilterForm(forms.Form):
         label="To", widget=forms.DateInput(attrs={"type": "date"})
     )
     barangay = forms.ModelChoiceField(
-        queryset=Barangay.objects.all(),
+        queryset=Barangay.objects.none(),
         required=False,
-        empty_label="All barangays",
+        empty_label="All my station's barangays",
         label="Barangay",
     )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["barangay"].queryset = allowed_barangays(user)
 
     def clean(self):
         cleaned = super().clean()
