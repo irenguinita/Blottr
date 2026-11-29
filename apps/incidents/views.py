@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 
 from apps.user_profile.models import Profile
 
@@ -72,7 +73,20 @@ def incident_list(request):
 
 @login_required(login_url="login:login")
 def incident_map(request):
+    # Optional date range from the URL: ?date_from=2026-11-01&date_to=2026-11-25
+    date_from = parse_date(request.GET.get("date_from", ""))
+    date_to = parse_date(request.GET.get("date_to", ""))
+
+    # If the dates are the wrong way round, swap them instead of showing nothing
+    if date_from and date_to and date_from > date_to:
+        date_from, date_to = date_to, date_from
+
     reports = IncidentReport.objects.select_related("category")
+    if date_from:
+        reports = reports.filter(occurrence_timestamp__date__gte=date_from)
+    if date_to:
+        reports = reports.filter(occurrence_timestamp__date__lte=date_to)
+
     points = [
         {
             "lat": r.latitude,
@@ -86,7 +100,12 @@ def incident_map(request):
     return render(
         request,
         "incidents/incident_map.html",
-        {"points": points, "categories": categories},
+        {
+            "points": points,
+            "categories": categories,
+            "date_from": date_from.isoformat() if date_from else "",
+            "date_to": date_to.isoformat() if date_to else "",
+        },
     )
 
 
