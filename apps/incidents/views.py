@@ -4,6 +4,8 @@ from django.db.models import Count, Q, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.http import FileResponse, Http404
+from django.core.exceptions import EmptyResultSet
 
 from apps.user_profile.access import (
     allowed_barangays,
@@ -41,6 +43,14 @@ def _format_when(value):
     return timezone.localtime(value).strftime("%b %d, %Y %I:%M %p")
 
 
+def _print_sql(label, queryset):
+    """Print the SQL behind a query (for course demos)."""
+    print(f"\n--- {label} SQL ---")
+    try:
+        print(queryset.query)
+    except EmptyResultSet:
+        print("No SQL: this account has no assigned barangays.")
+
 @login_required(login_url="login:login")
 def incident_create(request):
     if not allowed_barangays(request.user).exists():
@@ -66,8 +76,7 @@ def incident_list(request):
     reports = visible_incidents(request.user).select_related(
         "category", "barangay", "user"
     )[:50]
-    print("\n--- JOIN SQL ---")
-    print(reports.query)
+    _print_sql("JOIN", reports)
     return render(request, "incidents/incident_list.html", {"reports": reports})
 
 
@@ -145,6 +154,27 @@ def evidence_vault(request, pk):
         {"report": report, "form": form, "files": report.evidence_files.all()},
     )
 
+@login_required(login_url="login:login")
+def evidence_file(request, pk):
+    # Only files attached to incidents in the user's area can be found
+    evidence = get_object_or_404(
+        EvidenceFile.objects.filter(report__in=visible_incidents(request.user)),
+        pk=pk,
+    )
+    try:
+        handle = evidence.file.open("rb")
+    except FileNotFoundError:
+        raise Http404("File not found.")
+
+    # Images and PDFs open in the browser; Word files download
+    inline = evidence.is_image or evidence.file.name.lower().endswith(".pdf")
+    response = FileResponse(
+        handle,
+        as_attachment=not inline,
+        filename=evidence.original_name or evidence.file.name.split("/")[-1],
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 @role_required(Profile.ROLE_STATION_ADMIN)
 def report_generator(request):
@@ -233,8 +263,8 @@ def incidents_with_evidence(request):
         id__in=Subquery(report_ids_with_files)
     ).order_by("-occurrence_timestamp")
 
-    print("\n--- SUBQUERY SQL ---")
-    print(reports.query)
+    _print_sql("SUBQUERY", reports)
+    
     return render(request, "incidents/incidents_with_evidence.html", {"reports": reports})
 
 
