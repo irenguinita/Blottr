@@ -39,10 +39,10 @@
       <tr>
         <td>
           {% if ev.is_image %}
-            <img src="{{ ev.file.url }}" alt="" style="height: 48px; border-radius: 3px;">
+            <img src="{% url 'incidents:evidence_file' ev.pk %}" alt="" style="height: 48px; border-radius: 3px;">
           {% else %}—{% endif %}
         </td>
-        <td><a href="{{ ev.file.url }}" target="_blank">{{ ev.original_name|default:ev.file.name }}</a></td>
+        <td><a href="{% url 'incidents:evidence_file' ev.pk %}" target="_blank">{{ ev.original_name|default:ev.file.name }}</a></td>
         <td>{{ ev.uploaded_at|date:"M d, Y h:i A" }}</td>
         <td>{{ ev.uploaded_by.username|default:"—" }}</td>
       </tr>
