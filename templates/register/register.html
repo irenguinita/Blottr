@@ -1,4 +1,5 @@
 {% extends "base_auth.html" %}
+{% load static %}
 {% block title %}Register{% endblock %}
 {% block content %}
   <h2>Create Account</h2>
@@ -10,22 +11,32 @@
     {% csrf_token %}
     <div class="field">
       <label for="username">Username</label>
-      <input type="text" id="username" name="username" required autofocus>
+      <input type="text" id="username" name="username" value="{{ values.username }}" required autofocus>
     </div>
     <div class="field">
       <label for="role">Role</label>
       <select id="role" name="role" required>
+        <option value="">— Select role —</option>
         {% for value, label in roles %}
-          <option value="{{ value }}">{{ label }}</option>
+          <option value="{{ value }}" {% if values.role == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="field">
-      <label for="station">Assigned station (optional)</label>
+      <label for="station">Assigned station</label>
       <select id="station" name="station">
-        <option value="">— None —</option>
+        <option value="">— Select station —</option>
         {% for s in stations %}
-          <option value="{{ s.id }}">{{ s.name }}</option>
+          <option value="{{ s.id }}" {% if values.station == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="barangay">Assigned barangay</label>
+      <select id="barangay" name="barangay">
+        <option value="">— Select barangay —</option>
+        {% for b in barangays %}
+          <option value="{{ b.id }}" {% if values.barangay == b.id|stringformat:"s" %}selected{% endif %}>{{ b }}</option>
         {% endfor %}
       </select>
     </div>
@@ -41,4 +52,6 @@
   </form>
 
   <div class="alt">Already registered? <a href="{% url 'login:login' %}">Sign in</a></div>
+
+  <script src="{% static 'js/register/register.js' %}"></script>
 {% endblock %}

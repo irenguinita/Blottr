@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block content %}
+  <h1 class="page-title">Manage Users</h1>
+  <p class="page-sub">Approve new accounts and assign roles in your station's area.</p>
+
+  <div class="card" style="margin-bottom: 22px;">
+    <h3>Pending approval ({{ pending|length }})</h3>
+    <table class="data">
+      <thead>
+        <tr><th>Username</th><th>Role</th><th>Assignment</th><th>Registered</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for u in pending %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.profile.get_role_display }}</td>
+          <td>{% if u.profile.role == "barangay_desk" %}{{ u.profile.barangay }}{% else %}{{ u.profile.station }}{% endif %}</td>
+          <td>{{ u.date_joined|date:"M d, Y h:i A" }}</td>
+          <td>
+            <form method="post" action="{% url 'user_profile:approve_user' u.pk %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn">Approve</button>
+            </form>
+            <form method="post" action="{% url 'user_profile:reject_user' u.pk %}" style="display:inline;"
+                  onsubmit="return confirm('Reject and delete this account?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary">Reject</button>
+            </form>
+            <a href="{% url 'user_profile:edit_user' u.pk %}">Edit</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No accounts are waiting for approval.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Accounts</h3>
+    <table class="data">
+      <thead>
+        <tr><th>Username</th><th>Role</th><th>Assignment</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for u in accounts %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.profile.get_role_display }}</td>
+          <td>{% if u.profile.role == "barangay_desk" %}{{ u.profile.barangay }}{% else %}{{ u.profile.station }}{% endif %}</td>
+          <td>{{ u.is_active|yesno:"Active,Inactive" }}</td>
+          <td><a href="{% url 'user_profile:edit_user' u.pk %}">Edit</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No other accounts in your area yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

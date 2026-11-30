@@ -2,17 +2,35 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils import timezone
 
-from apps.incidents.models import IncidentReport
+from apps.user_profile.access import get_profile, visible_incidents
+from apps.user_profile.models import Profile
+
+
+def _area_label(profile):
+    """Short description of whose data the dashboard is showing."""
+    if profile:
+        if profile.role == Profile.ROLE_BARANGAY_DESK:
+            if profile.barangay:
+                return str(profile.barangay)
+        elif profile.station:
+            return f"barangays covered by {profile.station.name}"
+    return "no assigned area yet"
 
 
 @login_required(login_url="login:login")
 def home_view(request):
     today = timezone.localdate()
+    profile = get_profile(request.user)
+    incidents = visible_incidents(request.user)
     context = {
-        "today_count": IncidentReport.objects.filter(occurrence_timestamp__date=today).count(),
-        "open_count": IncidentReport.objects.filter(status="open").count(),
-        "investigating_count": IncidentReport.objects.filter(status="under_investigation").count(),
-        "total_count": IncidentReport.objects.count(),
-        "recent": IncidentReport.objects.select_related("category", "barangay")[:5],
+        "today_count": incidents.filter(occurrence_timestamp__date=today).count(),
+        "open_count": incidents.filter(status="open").count(),
+        "investigating_count": incidents.filter(status="under_investigation").count(),
+        "total_count": incidents.count(),
+        "recent": incidents.select_related("category", "barangay")[:5],
+        "area_label": _area_label(profile),
+        "is_station_admin": bool(
+            profile and profile.role == Profile.ROLE_STATION_ADMIN
+        ),
     }
-    return render(request, "home/home.html", context)   
+    return render(request, "home/home.html", context)

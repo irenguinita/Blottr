@@ -11,4 +11,5 @@ urlpatterns = [
     path("report/", views.report_generator, name="report"),
     path("report/history/", views.report_history, name="report_history"),
     path("with-evidence/", views.incidents_with_evidence, name="with_evidence"),
+    path("evidence-file/<int:pk>/", views.evidence_file, name="evidence_file"),
 ]

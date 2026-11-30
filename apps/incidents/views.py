@@ -1,12 +1,19 @@
-from functools import wraps
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Subquery
+from django.db.models import Count, Q, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.http import FileResponse, Http404
+from django.core.exceptions import EmptyResultSet
 
+from apps.user_profile.access import (
+    allowed_barangays,
+    can_view_citywide_map,
+    get_profile,
+    role_required,
+    visible_incidents,
+)
 from apps.user_profile.models import Profile
 
 from .forms import EvidenceUploadForm, IncidentReportForm, ReportFilterForm
@@ -23,22 +30,6 @@ DEFAULT_CATEGORIES = [
 ]
 
 
-def station_admin_required(view_func):
-    """Only let Station Admins into the view; everyone else goes to the dashboard."""
-
-    @wraps(view_func)
-    def wrapper(request, *args, **kwargs):
-        is_admin = Profile.objects.filter(
-            user=request.user, role=Profile.ROLE_STATION_ADMIN
-        ).exists()
-        if not is_admin:
-            messages.error(request, "Only Station Admins can open that page.")
-            return redirect("home:home")
-        return view_func(request, *args, **kwargs)
-
-    return wrapper
-
-
 def _ensure_categories():
     # First visit: fill the category list so the dropdown isn't empty
     if not IncidentCategory.objects.exists():
@@ -47,11 +38,28 @@ def _ensure_categories():
         )
 
 
+def _format_when(value):
+    """Format a timestamp in local (Asia/Manila) time."""
+    return timezone.localtime(value).strftime("%b %d, %Y %I:%M %p")
+
+
+def _print_sql(label, queryset):
+    """Print the SQL behind a query (for course demos)."""
+    print(f"\n--- {label} SQL ---")
+    try:
+        print(queryset.query)
+    except EmptyResultSet:
+        print("No SQL: this account has no assigned barangays.")
+
 @login_required(login_url="login:login")
 def incident_create(request):
+    if not allowed_barangays(request.user).exists():
+        messages.error(request, "Your account has no assigned barangay or station coverage yet.")
+        return redirect("home:home")
+
     _ensure_categories()
     if request.method == "POST":
-        form = IncidentReportForm(request.POST)
+        form = IncidentReportForm(request.POST, user=request.user)
         if form.is_valid():
             report = form.save(commit=False)
             report.user = request.user
@@ -59,15 +67,16 @@ def incident_create(request):
             messages.success(request, "Incident recorded successfully.")
             return redirect("incidents:list")
     else:
-        form = IncidentReportForm()
+        form = IncidentReportForm(user=request.user)
     return render(request, "incidents/incident_form.html", {"form": form})
 
 
 @login_required(login_url="login:login")
 def incident_list(request):
-    reports = IncidentReport.objects.select_related("category", "barangay", "user")[:50]
-    print("\n--- JOIN SQL ---")
-    print(reports.query)
+    reports = visible_incidents(request.user).select_related(
+        "category", "barangay", "user"
+    )[:50]
+    _print_sql("JOIN", reports)
     return render(request, "incidents/incident_list.html", {"reports": reports})
 
 
@@ -81,18 +90,26 @@ def incident_map(request):
     if date_from and date_to and date_from > date_to:
         date_from, date_to = date_to, date_from
 
-    reports = IncidentReport.objects.select_related("category")
+    # Station roles see every pin; others see only their own area
+    if can_view_citywide_map(request.user):
+        reports = IncidentReport.objects.all()
+    else:
+        reports = visible_incidents(request.user)
+
+    reports = reports.select_related("category")
     if date_from:
         reports = reports.filter(occurrence_timestamp__date__gte=date_from)
     if date_to:
         reports = reports.filter(occurrence_timestamp__date__lte=date_to)
 
+    own_ids = set(allowed_barangays(request.user).values_list("pk", flat=True))
     points = [
         {
             "lat": r.latitude,
             "lng": r.longitude,
             "cat": r.category.category_name,
-            "when": r.occurrence_timestamp.strftime("%b %d, %Y %I:%M %p"),
+            # Outside your area: pin and category only
+            "when": _format_when(r.occurrence_timestamp) if r.barangay_id in own_ids else "",
         }
         for r in reports
     ]
@@ -111,8 +128,10 @@ def incident_map(request):
 
 @login_required(login_url="login:login")
 def evidence_vault(request, pk):
+    # Incidents outside the user's area return "404 Not Found"
     report = get_object_or_404(
-        IncidentReport.objects.select_related("category", "barangay"), pk=pk
+        visible_incidents(request.user).select_related("category", "barangay"),
+        pk=pk,
     )
     if request.method == "POST":
         form = EvidenceUploadForm(request.POST, request.FILES)
@@ -135,10 +154,35 @@ def evidence_vault(request, pk):
         {"report": report, "form": form, "files": report.evidence_files.all()},
     )
 
-
 @login_required(login_url="login:login")
+def evidence_file(request, pk):
+    # Only files attached to incidents in the user's area can be found
+    evidence = get_object_or_404(
+        EvidenceFile.objects.filter(report__in=visible_incidents(request.user)),
+        pk=pk,
+    )
+    try:
+        handle = evidence.file.open("rb")
+    except FileNotFoundError:
+        raise Http404("File not found.")
+
+    # Images and PDFs open in the browser; Word files download
+    inline = evidence.is_image or evidence.file.name.lower().endswith(".pdf")
+    response = FileResponse(
+        handle,
+        as_attachment=not inline,
+        filename=evidence.original_name or evidence.file.name.split("/")[-1],
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+@role_required(Profile.ROLE_STATION_ADMIN)
 def report_generator(request):
-    form = ReportFilterForm(request.GET or None)
+    if not allowed_barangays(request.user).exists():
+        messages.error(request, "Your station has no covered barangays yet.")
+        return redirect("home:home")
+
+    form = ReportFilterForm(request.GET or None, user=request.user)
     context = {"form": form, "generated": False}
 
     if request.GET and form.is_valid():
@@ -146,7 +190,7 @@ def report_generator(request):
         end = form.cleaned_data["date_to"]
         barangay = form.cleaned_data["barangay"]
 
-        incidents = IncidentReport.objects.select_related(
+        incidents = visible_incidents(request.user).select_related(
             "category", "barangay"
         ).filter(
             occurrence_timestamp__date__gte=start,
@@ -176,7 +220,7 @@ def report_generator(request):
                 "lng": r.longitude,
                 "cat": r.category.category_name,
                 "barangay": r.barangay.name if r.barangay else "Unassigned",
-                "when": r.occurrence_timestamp.strftime("%b %d, %Y %I:%M %p"),
+                "when": _format_when(r.occurrence_timestamp),
             }
             for r in ordered
         ]
@@ -213,19 +257,28 @@ def report_generator(request):
 def incidents_with_evidence(request):
     report_ids_with_files = EvidenceFile.objects.values("report_id")
 
-    reports = IncidentReport.objects.select_related("category", "barangay").filter(
+    reports = visible_incidents(request.user).select_related(
+        "category", "barangay"
+    ).filter(
         id__in=Subquery(report_ids_with_files)
     ).order_by("-occurrence_timestamp")
 
-    print("\n--- SUBQUERY SQL ---")
-    print(reports.query)
+    _print_sql("SUBQUERY", reports)
+    
     return render(request, "incidents/incidents_with_evidence.html", {"reports": reports})
 
 
-@login_required(login_url="login:login")
-@station_admin_required
+@role_required(Profile.ROLE_STATION_ADMIN)
 def report_history(request):
-    reports = GeneratedReport.objects.select_related(
-        "generated_by", "barangay"
-    )[:50]
+    profile = get_profile(request.user)
+    reports = GeneratedReport.objects.none()
+    if profile.station_id:
+        # Single-barangay reports in this area, plus this station's "all" reports
+        reports = GeneratedReport.objects.filter(
+            Q(barangay__in=allowed_barangays(request.user))
+            | Q(
+                barangay__isnull=True,
+                generated_by__profile__station_id=profile.station_id,
+            )
+        ).select_related("generated_by", "barangay")[:50]
     return render(request, "incidents/report_history.html", {"reports": reports})

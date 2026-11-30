@@ -10,7 +10,11 @@
       <h3>{{ profile.full_name|default:request.user.username }}</h3>
       <div class="meta">@{{ request.user.username }}</div>
       <div class="meta">Role: <strong>{{ profile.get_role_display }}</strong></div>
-      <div class="meta">Station: <strong>{{ profile.station.name|default:"Not assigned" }}</strong></div>
+      {% if profile.role == "barangay_desk" %}
+        <div class="meta">Barangay: <strong>{{ profile.barangay|default:"Not assigned" }}</strong></div>
+      {% else %}
+        <div class="meta">Station: <strong>{{ profile.station.name|default:"Not assigned" }}</strong></div>
+      {% endif %}
       <div class="meta">Member since {{ request.user.date_joined|date:"F j, Y" }}</div>
     </div>
 

@@ -2,7 +2,7 @@
 {% block title %}Dashboard{% endblock %}
 {% block content %}
   <h1 class="page-title">Command Dashboard</h1>
-  <p class="page-sub">Welcome back, {{ request.user.username }}. Here is the current operational overview.</p>
+  <p class="page-sub">Welcome back, {{ request.user.username }}. Showing data for {{ area_label }}.</p>
 
   <div class="grid-4">
     <div class="card stat">
@@ -38,11 +38,13 @@
       <p class="meta">View incident density and category clusters across local zones.</p>
       <a href="{% url 'incidents:map' %}" class="btn">Open map</a>
     </div>
-    <div class="card">
-      <h3>District Report</h3>
-      <p class="meta">Generate a printable summary for a selected date range.</p>
-      <a class="btn" href="{% url 'incidents:report' %}">Generate report</a>
-    </div>
+    {% if is_station_admin %}
+      <div class="card">
+        <h3>District Report</h3>
+        <p class="meta">Generate a printable summary for a selected date range.</p>
+        <a class="btn" href="{% url 'incidents:report' %}">Generate report</a>
+      </div>
+    {% endif %}
   </div>
 
   <div class="card">
