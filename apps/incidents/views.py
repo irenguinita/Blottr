@@ -2,14 +2,17 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.http import FileResponse, Http404
 from django.core.exceptions import EmptyResultSet
 from .spatial import nearby_distances
 from datetime import timedelta
+from django.views.decorators.http import require_POST
 
 from apps.user_profile.access import (
+    STATION_ROLES,
     allowed_barangays,
     can_view_citywide_map,
     get_profile,
@@ -112,12 +115,14 @@ def incident_list(request):
     # Filter first, then take the 50 most recent
     reports = _apply_quick_filter(reports, quick)[:50]
     _print_sql("JOIN", reports)
+    profile = get_profile(request.user)
     return render(request, "incidents/incident_list.html", {
         "reports": reports,
         "quick": quick,
         "quick_filters": QUICK_FILTERS,
+        "can_update_status": bool(profile and profile.role in STATION_ROLES),
+        "status_choices": IncidentReport.STATUS_CHOICES,
     })
-
 
 @login_required(login_url="login:login")
 def incident_map(request):
@@ -352,3 +357,27 @@ def nearby_incidents(request, pk):
         "radius_choices": RADIUS_CHOICES,
         "results": results,
     })
+
+@role_required(*STATION_ROLES)
+@require_POST
+def update_status(request, pk):
+    # Incidents outside the user's station area return 404
+    report = get_object_or_404(visible_incidents(request.user), pk=pk)
+
+    status = request.POST.get("status", "")
+    if status in dict(IncidentReport.STATUS_CHOICES):
+        report.status = status
+        report.save(update_fields=["status"])
+        messages.success(
+            request,
+            f"Incident #{report.pk} marked as {report.get_status_display()}.",
+        )
+    else:
+        messages.error(request, "Invalid status.")
+
+    # Return to the same quick filter the user was viewing
+    url = reverse("incidents:list")
+    quick = request.POST.get("quick", "")
+    if quick in QUICK_FILTERS:
+        url += f"?quick={quick}"
+    return redirect(url)
