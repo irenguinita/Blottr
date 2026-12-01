@@ -7,6 +7,7 @@ from django.utils.dateparse import parse_date
 from django.http import FileResponse, Http404
 from django.core.exceptions import EmptyResultSet
 from .spatial import nearby_distances
+from datetime import timedelta
 
 from apps.user_profile.access import (
     allowed_barangays,
@@ -31,6 +32,14 @@ DEFAULT_CATEGORIES = [
 ]
 
 RADIUS_CHOICES = [100, 250, 500, 1000, 2000]  # meters
+QUICK_FILTERS = {
+    "today": "Today",
+    "week": "Last 7 days",
+    "open": "Open cases",
+    "violent": "Violent incidents",
+    "missing": "Missing persons",
+}
+VIOLENT_CATEGORIES = ["Assault", "Robbery", "Domestic Dispute"]
 
 def _ensure_categories():
     # First visit: fill the category list so the dropdown isn't empty
@@ -73,13 +82,41 @@ def incident_create(request):
     return render(request, "incidents/incident_form.html", {"form": form})
 
 
+def _apply_quick_filter(reports, key):
+    today = timezone.localdate()
+    if key == "today":
+        return reports.filter(occurrence_timestamp__date=today)
+    if key == "week":
+        return reports.filter(
+            occurrence_timestamp__date__gte=today - timedelta(days=6),
+            occurrence_timestamp__date__lte=today,
+        )
+    if key == "open":
+        return reports.filter(status="open")
+    if key == "violent":
+        return reports.filter(category__category_name__in=VIOLENT_CATEGORIES)
+    if key == "missing":
+        return reports.filter(category__category_name="Missing Person")
+    return reports
+
+
 @login_required(login_url="login:login")
 def incident_list(request):
+    quick = request.GET.get("quick", "")
+    if quick not in QUICK_FILTERS:
+        quick = ""
+
     reports = visible_incidents(request.user).select_related(
         "category", "barangay", "user"
-    )[:50]
+    )
+    # Filter first, then take the 50 most recent
+    reports = _apply_quick_filter(reports, quick)[:50]
     _print_sql("JOIN", reports)
-    return render(request, "incidents/incident_list.html", {"reports": reports})
+    return render(request, "incidents/incident_list.html", {
+        "reports": reports,
+        "quick": quick,
+        "quick_filters": QUICK_FILTERS,
+    })
 
 
 @login_required(login_url="login:login")

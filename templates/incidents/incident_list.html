@@ -12,6 +12,13 @@
     </div>
   </div>
 
+  <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom: 22px;">
+    <a href="{% url 'incidents:list' %}" class="btn {% if quick %}btn-secondary{% endif %}">All</a>
+    {% for key, label in quick_filters.items %}
+      <a href="?quick={{ key }}" class="btn {% if quick != key %}btn-secondary{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
   <div class="card">
     <table class="data">
       <thead>

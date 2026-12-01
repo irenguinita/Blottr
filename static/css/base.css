@@ -262,3 +262,7 @@ table.data td { padding: 12px; border-bottom: 1px solid var(--border); color: va
   }
   .leaflet-control-container { display: none; }
 }
+
+.badge-alert-high { background: #b42318; color: #fff; }
+.badge-alert-elevated { background: #f5b82e; color: #1a1a1a; }
+.badge-alert-normal { background: #1e7f4f; color: #fff; }
