@@ -38,6 +38,7 @@
     <div class="coords">Showing <strong id="count">0</strong> incident(s). Red glow = higher density.</div>
   </div>
 
+  {{ points|json_script:"points-data" }}
   {{ boundaries|json_script:"boundary-data" }}
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
