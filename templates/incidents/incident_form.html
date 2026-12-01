@@ -26,7 +26,7 @@
             <div class="err">{{ error }}</div>
           {% endfor %}
         </div>
-        
+
         <div class="field">
           <label for="id_occurrence_timestamp">Date and time of incident</label>
           {{ form.occurrence_timestamp }}
@@ -60,11 +60,14 @@
     </div>
   </form>
 
+  {{ boundaries|json_script:"boundary-data" }}
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     var latInput = document.getElementById("id_latitude");
     var lngInput = document.getElementById("id_longitude");
     var coordText = document.getElementById("coords");
+    var barangaySelect = document.getElementById("id_barangay");
 
     // Starts centered on Cebu City
     var map = L.map("map").setView([10.3157, 123.8854], 13);
@@ -72,6 +75,22 @@
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap contributors"
     }).addTo(map);
+
+    // Barangay outlines (not clickable, so clicks still drop a pin)
+    var boundaryData = JSON.parse(document.getElementById("boundary-data").textContent);
+    var outlines = L.geoJSON(boundaryData, { interactive: false }).addTo(map);
+
+    function highlightBarangay(zoom) {
+      outlines.eachLayer(function (layer) {
+        var selected = String(layer.feature.properties.id) === barangaySelect.value;
+        layer.setStyle({
+          color: selected ? "#b42318" : "#1f4e79",
+          weight: selected ? 3 : 1,
+          fillOpacity: selected ? 0.12 : 0.02
+        });
+        if (selected && zoom) { map.fitBounds(layer.getBounds()); }
+      });
+    }
 
     var marker = null;
     function setPin(lat, lng) {
@@ -83,6 +102,10 @@
     }
 
     map.on("click", function (e) { setPin(e.latlng.lat, e.latlng.lng); });
+    barangaySelect.addEventListener("change", function () { highlightBarangay(true); });
+
+    if (outlines.getLayers().length) { map.fitBounds(outlines.getBounds()); }
+    highlightBarangay(true);
 
     // If the form came back with errors, put the pin back
     if (latInput.value && lngInput.value) {

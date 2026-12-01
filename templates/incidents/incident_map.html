@@ -2,6 +2,7 @@
 {% block title %}Hotspot Map{% endblock %}
 {% block content %}
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>.leaflet-heatmap-layer { pointer-events: none; }</style>
 
   <div class="page-head">
     <div>
@@ -37,7 +38,7 @@
     <div class="coords">Showing <strong id="count">0</strong> incident(s). Red glow = higher density.</div>
   </div>
 
-  {{ points|json_script:"points-data" }}
+  {{ boundaries|json_script:"boundary-data" }}
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
@@ -46,6 +47,20 @@
     var map = L.map("map").setView([10.3157, 123.8854], 12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    var boundaryData = JSON.parse(document.getElementById("boundary-data").textContent);
+    L.geoJSON(boundaryData, {
+      style: function (f) {
+        return {
+          color: f.properties.own ? "#b42318" : "#1f4e79",
+          weight: f.properties.own ? 2.5 : 1,
+          fillOpacity: 0.02
+        };
+      },
+      onEachFeature: function (f, layer) {
+        layer.bindTooltip(f.properties.name, { sticky: true });
+      }
     }).addTo(map);
 
     var markers = L.layerGroup().addTo(map);

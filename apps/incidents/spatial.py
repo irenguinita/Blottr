@@ -1,4 +1,5 @@
 """Spatial queries that run inside PostGIS."""
+import json
 from django.db import connection
 
 # %s placeholders keep user input separate from the SQL (prevents SQL injection)
@@ -51,3 +52,28 @@ def pin_inside_barangay(barangay_id, latitude, longitude):
             [longitude, latitude, BORDER_TOLERANCE_M, barangay_id],
         )
         return cursor.fetchone()[0]
+
+
+BOUNDARY_SQL = """
+SELECT id, name, extensions.ST_AsGeoJSON(boundary_geometry)
+FROM incidents_barangay
+WHERE boundary_geometry IS NOT NULL
+  AND id = ANY(%s)
+ORDER BY name
+"""
+
+
+def boundaries_geojson(barangay_ids, own_ids=()):
+    """Build a GeoJSON FeatureCollection that Leaflet can draw."""
+    features = []
+    ids = list(barangay_ids)
+    if ids:
+        with connection.cursor() as cursor:
+            cursor.execute(BOUNDARY_SQL, [ids])
+            for pk, name, geometry in cursor.fetchall():
+                features.append({
+                    "type": "Feature",
+                    "properties": {"id": pk, "name": name, "own": pk in own_ids},
+                    "geometry": json.loads(geometry),
+                })
+    return {"type": "FeatureCollection", "features": features}
