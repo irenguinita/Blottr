@@ -1,5 +1,6 @@
 from django import forms
 from .models import IncidentReport, Barangay
+from .spatial import pin_inside_barangay
 from apps.user_profile.access import allowed_barangays
 
 class IncidentReportForm(forms.ModelForm):
@@ -43,6 +44,21 @@ class IncidentReportForm(forms.ModelForm):
         self.fields["barangay"].queryset = allowed_barangays(user)
         self.fields["barangay"].required = True
         self.fields["barangay"].empty_label = "Select barangay"
+
+    def clean(self):
+        cleaned = super().clean()
+        barangay = cleaned.get("barangay")
+        latitude = cleaned.get("latitude")
+        longitude = cleaned.get("longitude")
+
+        if barangay and latitude is not None and longitude is not None:
+            if not pin_inside_barangay(barangay.pk, latitude, longitude):
+                self.add_error(
+                    "barangay",
+                    f"The pin is outside {barangay.name}. "
+                    "Move the pin or choose the correct barangay.",
+                )
+        return cleaned
 
 class MultipleFileInput(forms.ClearableFileInput):
     allow_multiple_selected = True

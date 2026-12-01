@@ -23,3 +23,31 @@ def nearby_distances(incident_id, barangay_ids, radius_m):
     with connection.cursor() as cursor:
         cursor.execute(NEARBY_SQL, [radius_m, incident_id, list(barangay_ids)])
         return cursor.fetchall()
+
+
+# Allowed distance outside a border, because the outlines are simplified
+BORDER_TOLERANCE_M = 50
+
+PIN_CHECK_SQL = """
+SELECT boundary_geometry IS NULL
+    OR extensions.ST_DWithin(
+        boundary_geometry::extensions.geography,
+        extensions.ST_SetSRID(
+            extensions.ST_MakePoint(%s, %s), 4326
+        )::extensions.geography,
+        %s
+    )
+FROM incidents_barangay
+WHERE id = %s
+"""
+
+
+def pin_inside_barangay(barangay_id, latitude, longitude):
+    """True if the pin is inside (or very near) the barangay's boundary."""
+    with connection.cursor() as cursor:
+        # PostGIS takes longitude first
+        cursor.execute(
+            PIN_CHECK_SQL,
+            [longitude, latitude, BORDER_TOLERANCE_M, barangay_id],
+        )
+        return cursor.fetchone()[0]
