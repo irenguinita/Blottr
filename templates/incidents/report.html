@@ -31,9 +31,6 @@
     {% if generated %}
       <button type="button" class="btn btn-secondary" onclick="window.print()">Print / Save as PDF</button>
     {% endif %}
-    {% if request.user.profile.role == "station_admin" %}
-      <a href="{% url 'incidents:report_history' %}" class="btn btn-secondary">Report history</a>
-    {% endif %}
   </form>
 </div>
 
