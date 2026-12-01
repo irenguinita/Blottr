@@ -5,6 +5,11 @@ from django.utils import timezone
 from apps.user_profile.access import get_profile, visible_incidents
 from apps.user_profile.models import Profile
 
+from apps.user_profile.access import allowed_barangays, get_profile, visible_incidents
+from apps.user_profile.models import Profile
+
+from .analytics import barangay_overview
+
 
 def _area_label(profile):
     """Short description of whose data the dashboard is showing."""
@@ -32,5 +37,6 @@ def home_view(request):
         "is_station_admin": bool(
             profile and profile.role == Profile.ROLE_STATION_ADMIN
         ),
+        "overview": barangay_overview(allowed_barangays(request.user)),
     }
     return render(request, "home/home.html", context)

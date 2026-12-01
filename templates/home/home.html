@@ -47,6 +47,45 @@
     {% endif %}
   </div>
 
+  <div class="card" style="margin-bottom: 22px;">
+    <h3>Quick Filters</h3>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <a class="btn" href="{% url 'incidents:list' %}?quick=today">Today</a>
+      <a class="btn" href="{% url 'incidents:list' %}?quick=week">Last 7 days</a>
+      <a class="btn" href="{% url 'incidents:list' %}?quick=open">Open cases</a>
+      <a class="btn" href="{% url 'incidents:list' %}?quick=violent">Violent incidents</a>
+      <a class="btn" href="{% url 'incidents:list' %}?quick=missing">Missing persons</a>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 22px;">
+    <h3>Barangay Alert Levels and Trends</h3>
+    <p class="meta">Last 7 days compared with the 7 days before.</p>
+    <table class="data">
+      <thead>
+        <tr><th>Barangay</th><th>Alert level</th><th>Unresolved</th><th>Last 7 days</th><th>Previous 7 days</th><th>Trend</th></tr>
+      </thead>
+      <tbody>
+        {% for b in overview %}
+        <tr>
+          <td>{{ b.name }}</td>
+          <td><span class="badge badge-alert-{{ b.alert|lower }}">{{ b.alert }}</span></td>
+          <td>{{ b.active }}</td>
+          <td>{{ b.current }}</td>
+          <td>{{ b.previous }}</td>
+          <td>
+            {% if b.change > 0 %}▲ Up {{ b.change_size }}
+            {% elif b.change < 0 %}▼ Down {{ b.change_size }}
+            {% else %}No change{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No barangays are assigned to your account.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
   <div class="card">
     <h3>Recent Incident Log</h3>
     <table class="data">
