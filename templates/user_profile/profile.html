@@ -16,6 +16,7 @@
         <div class="meta">Station: <strong>{{ profile.station.name|default:"Not assigned" }}</strong></div>
       {% endif %}
       <div class="meta">Member since {{ request.user.date_joined|date:"F j, Y" }}</div>
+      <a href="{% url 'user_profile:change_password' %}" class="btn btn-secondary">Change password</a>
     </div>
 
     <div class="card">
