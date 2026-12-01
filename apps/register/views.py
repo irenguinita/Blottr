@@ -10,6 +10,8 @@ from django.shortcuts import redirect, render
 
 from apps.incidents.models import Barangay, Station
 from apps.user_profile.models import Profile
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 
 # Station Admin is deliberately left out: only an existing admin can assign it.
 SELF_REGISTER_ROLES = [
@@ -64,6 +66,13 @@ def register_view(request):
             error = "Barangay Desk accounts must choose a barangay."
     else:
         error = "Please choose a valid role."
+
+    # Run the password rules from settings.py
+    if error is None:
+        try:
+            validate_password(password, user=User(username=username))
+        except ValidationError as exc:
+            error = " ".join(exc.messages)
 
     if error:
         return render(request, "register/register.html", _form_context(
