@@ -47,5 +47,18 @@
   <footer class="footer">
     Blottr &middot; Spatial Incident Management System &middot; For academic demonstration only
   </footer>
+
+  <script>
+    // Ignore repeat submits of the same form
+    document.querySelectorAll('form[method="post"]').forEach(function (form) {
+      form.addEventListener("submit", function (e) {
+        if (e.defaultPrevented) { return; }
+        if (form.dataset.sent) { e.preventDefault(); return; }
+        form.dataset.sent = "1";
+      });
+      window.addEventListener("pageshow", function () { delete form.dataset.sent; });
+    });
+  </script>
+  
 </body>
 </html>

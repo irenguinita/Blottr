@@ -72,8 +72,14 @@
       if (heat) { map.removeLayer(heat); }
       var shown = points.filter(function (p) { return !cat || p.cat === cat; });
       shown.forEach(function (p) {
-        L.marker([p.lat, p.lng]).addTo(markers)
-          .bindPopup("<strong>" + p.cat + "</strong><br>" + p.when);
+        var info = "<strong>" + p.cat + "</strong>";
+        if (p.url) {
+          info += "<br>" + p.barangay + "<br>" + p.status + "<br>" + p.when +
+                  "<br><a href='" + p.url + "'>View details</a>";
+        } else {
+          info += "<br><em>Outside your area</em>";
+        }
+        L.marker([p.lat, p.lng]).addTo(markers).bindPopup(info);
       });
       if (window.L && L.heatLayer && shown.length) {
         heat = L.heatLayer(shown.map(function (p) { return [p.lat, p.lng, 1]; }),

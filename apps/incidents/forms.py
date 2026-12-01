@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from .models import IncidentReport, Barangay
 from .spatial import pin_inside_barangay
 from apps.user_profile.access import allowed_barangays
@@ -44,6 +45,10 @@ class IncidentReportForm(forms.ModelForm):
         self.fields["barangay"].queryset = allowed_barangays(user)
         self.fields["barangay"].required = True
         self.fields["barangay"].empty_label = "Select barangay"
+        # Stops future dates in the browser's date picker
+        self.fields["occurrence_timestamp"].widget.attrs["max"] = (
+            timezone.localtime().strftime("%Y-%m-%dT%H:%M")
+        )
 
     def clean(self):
         cleaned = super().clean()
@@ -59,6 +64,12 @@ class IncidentReportForm(forms.ModelForm):
                     "Move the pin or choose the correct barangay.",
                 )
         return cleaned
+
+    def clean_occurrence_timestamp(self):
+        value = self.cleaned_data["occurrence_timestamp"]
+        if value > timezone.now():
+            raise forms.ValidationError("The incident date and time cannot be in the future.")
+        return value
 
 class MultipleFileInput(forms.ClearableFileInput):
     allow_multiple_selected = True

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Incident #{{ report.pk }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Incident #{{ report.pk }}</h1>
+    <p class="page-sub">{{ report.category }} · {{ report.barangay.name }}</p>
+  </div>
+  <a class="btn btn-secondary" href="{% url 'incidents:map' %}">Back to map</a>
+</div>
+
+<div class="card">
+  <dl class="details">
+    <dt>Status</dt>
+    <dd><span class="badge badge-{{ report.status }}">{{ report.get_status_display }}</span></dd>
+    <dt>Occurred</dt>
+    <dd>{{ report.occurrence_timestamp|date:"M j, Y g:i A" }}</dd>
+    <dt>Recorded by</dt>
+    <dd>{{ report.user.username|default:"—" }}</dd>
+    <dt>Location</dt>
+    <dd>{{ report.latitude|floatformat:5 }}, {{ report.longitude|floatformat:5 }}</dd>
+    <dt>Narrative</dt>
+    <dd>{{ report.narrative_description|linebreaksbr }}</dd>
+    <dt>Involved parties</dt>
+    <dd>{{ report.involved_parties|default:"—"|linebreaksbr }}</dd>
+  </dl>
+  <div class="toolbar">
+    <a class="btn" href="{% url 'incidents:evidence' report.pk %}">Evidence ({{ evidence_count }})</a>
+    <a class="btn btn-secondary" href="{% url 'incidents:nearby' report.pk %}">Find nearby</a>
+  </div>
+</div>
+{% endblock %}
