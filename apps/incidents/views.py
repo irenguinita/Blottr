@@ -42,6 +42,7 @@ QUICK_FILTERS = {
     "open": "Open cases",
     "violent": "Violent incidents",
     "missing": "Missing persons",
+    "evidence": "With evidence",
 }
 VIOLENT_CATEGORIES = ["Assault", "Robbery", "Domestic Dispute"]
 
@@ -105,6 +106,8 @@ def _apply_quick_filter(reports, key):
         return reports.filter(category__category_name__in=VIOLENT_CATEGORIES)
     if key == "missing":
         return reports.filter(category__category_name="Missing Person")
+    if key == "evidence":
+        return reports.filter(id__in=Subquery(EvidenceFile.objects.values("report_id")))
     return reports
 
 
@@ -152,16 +155,19 @@ def incident_map(request):
         reports = reports.filter(occurrence_timestamp__date__lte=date_to)
 
     own_ids = set(allowed_barangays(request.user).values_list("pk", flat=True))
-    points = [
-        {
-            "lat": r.latitude,
-            "lng": r.longitude,
-            "cat": r.category.category_name,
-            # Outside your area: pin and category only
-            "when": _format_when(r.occurrence_timestamp) if r.barangay_id in own_ids else "",
-        }
-        for r in reports
-    ]
+    points = []
+    for r in reports.select_related("barangay"):
+        point = {"lat": r.latitude, "lng": r.longitude, "cat": r.category.category_name}
+        # Details and a link only for incidents in the user's area
+        if r.barangay_id in own_ids:
+            point.update({
+                "when": _format_when(r.occurrence_timestamp),
+                "barangay": r.barangay.name,
+                "status": r.get_status_display(),
+                "url": reverse("incidents:detail", args=[r.pk]),
+            })
+        points.append(point)
+
     categories = IncidentCategory.objects.all()
     if can_view_citywide_map(request.user):
         outline_ids = Barangay.objects.values_list("pk", flat=True)
@@ -308,18 +314,16 @@ def report_generator(request):
 
 
 @login_required(login_url="login:login")
-def incidents_with_evidence(request):
-    report_ids_with_files = EvidenceFile.objects.values("report_id")
-
-    reports = visible_incidents(request.user).select_related(
-        "category", "barangay"
-    ).filter(
-        id__in=Subquery(report_ids_with_files)
-    ).order_by("-occurrence_timestamp")
-
-    _print_sql("SUBQUERY", reports)
-    
-    return render(request, "incidents/incidents_with_evidence.html", {"reports": reports})
+def incident_detail(request, pk):
+    # Incidents outside the user's area return 404
+    report = get_object_or_404(
+        visible_incidents(request.user).select_related("category", "barangay", "user"),
+        pk=pk,
+    )
+    return render(request, "incidents/incident_detail.html", {
+        "report": report,
+        "evidence_count": report.evidence_files.count(),
+    })
 
 
 @role_required(Profile.ROLE_STATION_ADMIN)
