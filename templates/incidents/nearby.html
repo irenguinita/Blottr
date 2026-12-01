@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Nearby Incidents{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Nearby Incidents</h1>
+    <p class="page-sub">
+      Around incident #{{ report.pk }} · {{ report.category }}
+      · {{ report.barangay.name }} · {{ report.occurrence_timestamp|date:"M j, Y g:i A" }}
+    </p>
+  </div>
+  <a class="btn btn-secondary" href="{% url 'incidents:list' %}">Back to log</a>
+</div>
+
+<div class="card" style="margin-bottom: 22px;">
+  <form method="get" style="display:flex; gap:16px; align-items:flex-end;">
+    <div class="field" style="margin-bottom:0;">
+      <label for="radius">Distance</label>
+      <select id="radius" name="radius">
+        {% for r in radius_choices %}
+          <option value="{{ r }}" {% if r == radius %}selected{% endif %}>{{ r }} m</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn">Search</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>{{ results|length }} incident(s) within {{ radius }} m</h3>
+  <table class="data">
+    <thead>
+      <tr><th>Distance</th><th>When</th><th>Category</th><th>Barangay</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for row in results %}
+      <tr>
+        <td>{{ row.distance|floatformat:0 }} m</td>
+        <td>{{ row.incident.occurrence_timestamp|date:"M j, Y g:i A" }}</td>
+        <td>{{ row.incident.category }}</td>
+        <td>{{ row.incident.barangay.name }}</td>
+        <td><span class="badge badge-{{ row.incident.status }}">{{ row.incident.get_status_display }}</span></td>
+        <td><a href="{% url 'incidents:evidence' row.incident.pk %}">Evidence</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">No incidents found within this distance.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

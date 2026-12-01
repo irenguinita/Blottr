@@ -34,11 +34,6 @@ class Barangay(models.Model):
 
 class Station(models.Model):
     name = models.CharField(max_length=150)
-    barangay = models.ForeignKey(
-        Barangay,
-        on_delete=models.PROTECT,
-        related_name="stations",
-    )
     address = models.CharField(max_length=255, blank=True)
 
     class Meta:
