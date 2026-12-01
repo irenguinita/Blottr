@@ -13,4 +13,5 @@ urlpatterns = [
     path("with-evidence/", views.incidents_with_evidence, name="with_evidence"),
     path("evidence-file/<int:pk>/", views.evidence_file, name="evidence_file"),
     path("<int:pk>/nearby/", views.nearby_incidents, name="nearby"),
+    path("<int:pk>/status/", views.update_status, name="update_status"),
 ]
