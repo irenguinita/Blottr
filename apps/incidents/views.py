@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.http import FileResponse, Http404
 from django.core.exceptions import EmptyResultSet
-from .spatial import nearby_distances
+from .spatial import boundaries_geojson, nearby_distances
 from datetime import timedelta
 from django.views.decorators.http import require_POST
 
@@ -27,6 +27,7 @@ from .models import (
     GeneratedReport,
     IncidentCategory,
     IncidentReport,
+    Barangay,
 )
 
 DEFAULT_CATEGORIES = [
@@ -82,7 +83,11 @@ def incident_create(request):
             return redirect("incidents:list")
     else:
         form = IncidentReportForm(user=request.user)
-    return render(request, "incidents/incident_form.html", {"form": form})
+    own_ids = allowed_barangays(request.user).values_list("pk", flat=True)
+    return render(request, "incidents/incident_form.html", {
+        "form": form,
+        "boundaries": boundaries_geojson(own_ids),
+    })
 
 
 def _apply_quick_filter(reports, key):
@@ -158,6 +163,10 @@ def incident_map(request):
         for r in reports
     ]
     categories = IncidentCategory.objects.all()
+    if can_view_citywide_map(request.user):
+        outline_ids = Barangay.objects.values_list("pk", flat=True)
+    else:
+        outline_ids = own_ids
     return render(
         request,
         "incidents/incident_map.html",
@@ -166,6 +175,7 @@ def incident_map(request):
             "categories": categories,
             "date_from": date_from.isoformat() if date_from else "",
             "date_to": date_to.isoformat() if date_to else "",
+            "boundaries": boundaries_geojson(outline_ids, own_ids),
         },
     )
 
