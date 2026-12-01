@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.http import FileResponse, Http404
 from django.core.exceptions import EmptyResultSet
+from .spatial import nearby_distances
 
 from apps.user_profile.access import (
     allowed_barangays,
@@ -29,6 +30,7 @@ DEFAULT_CATEGORIES = [
     "Public Disturbance", "Domestic Dispute", "Missing Person", "Other",
 ]
 
+RADIUS_CHOICES = [100, 250, 500, 1000, 2000]  # meters
 
 def _ensure_categories():
     # First visit: fill the category list so the dropdown isn't empty
@@ -282,3 +284,34 @@ def report_history(request):
             )
         ).select_related("generated_by", "barangay")[:50]
     return render(request, "incidents/report_history.html", {"reports": reports})
+
+@login_required(login_url="login:login")
+def nearby_incidents(request, pk):
+    allowed = visible_incidents(request.user).select_related("category", "barangay")
+    report = get_object_or_404(allowed, pk=pk)
+
+    # Accept only the listed distances; anything else falls back to 500 m
+    try:
+        radius = int(request.GET.get("radius", 500))
+    except ValueError:
+        radius = 500
+    if radius not in RADIUS_CHOICES:
+        radius = 500
+
+    barangay_ids = list(allowed_barangays(request.user).values_list("pk", flat=True))
+    rows = nearby_distances(report.pk, barangay_ids, radius)
+
+    # Load the matching objects, keeping the closest-first order
+    found = allowed.in_bulk([incident_id for incident_id, _ in rows])
+    results = [
+        {"incident": found[incident_id], "distance": distance}
+        for incident_id, distance in rows
+        if incident_id in found
+    ]
+
+    return render(request, "incidents/nearby.html", {
+        "report": report,
+        "radius": radius,
+        "radius_choices": RADIUS_CHOICES,
+        "results": results,
+    })
