@@ -123,13 +123,10 @@ def incident_list(request):
     # Filter first, then take the 50 most recent
     reports = _apply_quick_filter(reports, quick)[:50]
     _print_sql("JOIN", reports)
-    profile = get_profile(request.user)
     return render(request, "incidents/incident_list.html", {
         "reports": reports,
         "quick": quick,
         "quick_filters": QUICK_FILTERS,
-        "can_update_status": bool(profile and profile.role in STATION_ROLES),
-        "status_choices": IncidentReport.STATUS_CHOICES,
     })
 
 @login_required(login_url="login:login")
@@ -320,9 +317,12 @@ def incident_detail(request, pk):
         visible_incidents(request.user).select_related("category", "barangay", "user"),
         pk=pk,
     )
+    profile = get_profile(request.user)
     return render(request, "incidents/incident_detail.html", {
         "report": report,
         "evidence_count": report.evidence_files.count(),
+        "can_update_status": bool(profile and profile.role in STATION_ROLES),
+        "status_choices": IncidentReport.STATUS_CHOICES,
     })
 
 
@@ -389,9 +389,4 @@ def update_status(request, pk):
     else:
         messages.error(request, "Invalid status.")
 
-    # Return to the same quick filter the user was viewing
-    url = reverse("incidents:list")
-    quick = request.POST.get("quick", "")
-    if quick in QUICK_FILTERS:
-        url += f"?quick={quick}"
-    return redirect(url)
+    return redirect("incidents:detail", pk=report.pk)

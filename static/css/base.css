@@ -313,3 +313,16 @@ table.data a { color: var(--accent); font-weight: 600; }
   color: var(--text); text-decoration: none; font-size: 14px;
 }
 .usermenu-list a:hover { background: rgba(127,127,127,.15); }
+
+
+/* ---------- Status badges ---------- */
+.badge-open::before,
+.badge-under_investigation::before,
+.badge-resolved::before {
+  content: ""; display: inline-block;
+  width: 7px; height: 7px; margin-right: 6px;
+  border-radius: 50%; background: currentColor;
+}
+body.dark .badge-open { background: #3d3210; color: #f5cf6b; }
+body.dark .badge-under_investigation { background: #14294a; color: #8fbaf5; }
+body.dark .badge-resolved { background: #12331f; color: #7fd69b; }
