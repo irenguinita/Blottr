@@ -27,37 +27,6 @@
     </div>
   </div>
 
-  <div class="grid-3">
-    <div class="card">
-      <h3>Log New Incident</h3>
-      <p class="meta">Record an incident with its category, narrative and map location.</p>
-      <a href="{% url 'incidents:create' %}" class="btn">Open form</a>
-    </div>
-    <div class="card">
-      <h3>Hotspot Map</h3>
-      <p class="meta">View incident density and category clusters across local zones.</p>
-      <a href="{% url 'incidents:map' %}" class="btn">Open map</a>
-    </div>
-    {% if is_station_admin %}
-      <div class="card">
-        <h3>District Report</h3>
-        <p class="meta">Generate a printable summary for a selected date range.</p>
-        <a class="btn" href="{% url 'incidents:report' %}">Generate report</a>
-      </div>
-    {% endif %}
-  </div>
-
-  <div class="card" style="margin-bottom: 22px;">
-    <h3>Quick Filters</h3>
-    <div style="display:flex; gap:10px; flex-wrap:wrap;">
-      <a class="btn" href="{% url 'incidents:list' %}?quick=today">Today</a>
-      <a class="btn" href="{% url 'incidents:list' %}?quick=week">Last 7 days</a>
-      <a class="btn" href="{% url 'incidents:list' %}?quick=open">Open cases</a>
-      <a class="btn" href="{% url 'incidents:list' %}?quick=violent">Violent incidents</a>
-      <a class="btn" href="{% url 'incidents:list' %}?quick=missing">Missing persons</a>
-    </div>
-  </div>
-
   <div class="card" style="margin-bottom: 22px;">
     <h3>Barangay Alert Levels and Trends</h3>
     <p class="meta">Last 7 days compared with the 7 days before.</p>
@@ -74,8 +43,8 @@
           <td>{{ b.current }}</td>
           <td>{{ b.previous }}</td>
           <td>
-            {% if b.change > 0 %}▲ Up {{ b.change_size }}
-            {% elif b.change < 0 %}▼ Down {{ b.change_size }}
+            {% if b.change > 0 %}&#9650; Up {{ b.change_size }}
+            {% elif b.change < 0 %}&#9660; Down {{ b.change_size }}
             {% else %}No change{% endif %}
           </td>
         </tr>
@@ -102,8 +71,8 @@
         {% for r in recent %}
           <tr>
             <td>{{ r.occurrence_timestamp|date:"M j, Y g:i A" }}</td>
-            <td>{{ r.category }}</td>
-            <td>{{ r.barangay.name|default:"—" }}</td>
+            <td><a href="{% url 'incidents:detail' r.pk %}">{{ r.category }}</a></td>
+            <td>{{ r.barangay.name|default:"-" }}</td>
             <td>{{ r.latitude|floatformat:4 }}, {{ r.longitude|floatformat:4 }}</td>
             <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
           </tr>

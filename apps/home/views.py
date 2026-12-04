@@ -2,9 +2,6 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils import timezone
 
-from apps.user_profile.access import get_profile, visible_incidents
-from apps.user_profile.models import Profile
-
 from apps.user_profile.access import allowed_barangays, get_profile, visible_incidents
 from apps.user_profile.models import Profile
 
@@ -34,9 +31,6 @@ def home_view(request):
         "total_count": incidents.count(),
         "recent": incidents.select_related("category", "barangay")[:5],
         "area_label": _area_label(profile),
-        "is_station_admin": bool(
-            profile and profile.role == Profile.ROLE_STATION_ADMIN
-        ),
         "overview": barangay_overview(allowed_barangays(request.user)),
     }
     return render(request, "home/home.html", context)
