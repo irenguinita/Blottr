@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile{% endblock %}
+{% block content %}
+  <h1 class="page-title">Edit Profile</h1>
+  <p class="page-sub">Update your name and bio.</p>
+
+  <div class="card" style="max-width:640px;">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="field">
+          {{ field.label_tag }}
+          {{ field }}
+          {% for error in field.errors %}<div class="err">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn">SAVE CHANGES</button>
+      <a href="{% url 'user_profile:profile' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+  </div>
+{% endblock %}

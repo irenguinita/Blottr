@@ -28,3 +28,20 @@ class RoleAssignmentForm(forms.Form):
         ):
             self.add_error("barangay", "Choose a barangay for a Barangay Desk account.")
         return cleaned
+
+    
+
+class ProfileEditForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ["full_name", "bio"]
+        labels = {"full_name": "Full name", "bio": "Bio"}
+        widgets = {
+            "full_name": forms.TextInput(),
+            "bio": forms.Textarea(attrs={"rows": 5}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.required = False
