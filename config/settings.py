@@ -14,9 +14,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = 'prelim-demo-secret-key-change-me'
-DEBUG = True
-ALLOWED_HOSTS = ['*']
+# Read from .env so secrets stay out of the repository
+SECRET_KEY = os.environ["SECRET_KEY"]
+DEBUG = os.environ.get("DEBUG", "False") == "True"
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -69,8 +70,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # --- Database ---
-# Starts on SQLite; Supabase/PostgreSQL swap comes in the next step
-# (section 10-14 of the guide), once vertical slicing is confirmed working.
+# Supabase PostgreSQL, configured through DATABASE_URL in .env
 DATABASES = {
     "default": dj_database_url.parse( 
         os.environ["DATABASE_URL"], 
