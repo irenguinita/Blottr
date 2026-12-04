@@ -2,10 +2,10 @@
 {% block title %}Settings{% endblock %}
 {% block content %}
   <h1 class="page-title">Account Settings</h1>
-  <p class="page-sub">Manage your display and notification preferences.</p>
+  <p class="page-sub">Manage your display and security preferences.</p>
 
   <div class="card" style="max-width:640px;">
-    <h3>Preferences</h3>
+    <h3>Appearance</h3>
     <form method="post">
       {% csrf_token %}
       <div class="switch-row">
@@ -18,17 +18,13 @@
           <span class="slider"></span>
         </label>
       </div>
-      <div class="switch-row">
-        <div>
-          <strong>Email notifications</strong>
-          <div class="desc">Receive updates about activity on your account.</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" name="email_notifications" {% if s.email_notifications %}checked{% endif %}>
-          <span class="slider"></span>
-        </label>
-      </div>
       <button type="submit" class="btn" style="margin-top:18px;">SAVE SETTINGS</button>
     </form>
   </div>
-{% endblock %}  
+
+  <div class="card" style="max-width:640px; margin-top:20px;">
+    <h3>Security</h3>
+    <p class="meta">Update the password you use to sign in.</p>
+    <a href="{% url 'user_profile:change_password' %}" class="btn">CHANGE PASSWORD</a>
+  </div>
+{% endblock %}

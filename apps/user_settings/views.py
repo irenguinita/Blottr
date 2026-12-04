@@ -11,7 +11,6 @@ def settings_view(request):
     if request.method == "POST":
         # A checkbox only appears in POST when it is ticked
         user_settings.dark_mode = "dark_mode" in request.POST
-        user_settings.email_notifications = "email_notifications" in request.POST
         user_settings.save()
         messages.success(request, "Settings saved.")
         return redirect("user_settings:settings")

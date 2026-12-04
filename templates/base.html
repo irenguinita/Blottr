@@ -20,13 +20,23 @@
         <span>Spatial Incident Management System</span>
       </div>
     </div>
-    <div class="userbox">Signed in as <strong>{{ request.user.username }}</strong>{% if request.user.profile %} ({{ request.user.profile.get_role_display }}){% endif %}</div>
+
+    <details class="usermenu">
+      <summary>
+        <strong>{{ request.user.username }}</strong>
+        {% if request.user.profile %}<span>{{ request.user.profile.get_role_display }}</span>{% endif %}
+        <span aria-hidden="true">&#9662;</span>
+      </summary>
+      <div class="usermenu-list">
+        <a href="{% url 'user_profile:profile' %}">View profile</a>
+        <a href="{% url 'user_settings:settings' %}">Settings</a>
+        <a href="{% url 'login:logout' %}">Log out</a>
+      </div>
+    </details>
   </header>
 
   <nav class="mainnav">
     <a href="{% url 'home:home' %}" class="{% if request.resolver_match.app_name == 'home' %}active{% endif %}">Dashboard</a>
-    <a href="{% url 'user_profile:profile' %}" class="{% if request.resolver_match.url_name == 'profile' %}active{% endif %}">My Profile</a>
-    <a href="{% url 'user_settings:settings' %}" class="{% if request.resolver_match.app_name == 'user_settings' %}active{% endif %}">Settings</a>
     <a href="{% url 'incidents:list' %}" class="{% if request.resolver_match.url_name == 'list' %}active{% endif %}">Incident Log</a>
     <a href="{% url 'incidents:map' %}" class="{% if request.resolver_match.url_name == 'map' %}active{% endif %}">Hotspot Map</a>
     {% if request.user.profile.role == "station_admin" %}
@@ -34,7 +44,6 @@
       <a href="{% url 'incidents:report_history' %}" class="{% if request.resolver_match.url_name == 'report_history' %}active{% endif %}">Report History</a>
       <a href="{% url 'user_profile:manage_users' %}" class="{% if request.resolver_match.url_name == 'manage_users' or request.resolver_match.url_name == 'edit_user' %}active{% endif %}">Manage Users</a>
     {% endif %}
-    <a href="{% url 'login:logout' %}" class="logout">Log out</a>
   </nav>
 
   <main class="container">
@@ -58,7 +67,15 @@
       });
       window.addEventListener("pageshow", function () { delete form.dataset.sent; });
     });
+
+    // Close the user menu on outside click or Escape
+    const userMenu = document.querySelector(".usermenu");
+    document.addEventListener("click", function (e) {
+      if (!userMenu.contains(e.target)) { userMenu.open = false; }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { userMenu.open = false; }
+    });
   </script>
-  
 </body>
 </html>
