@@ -1,0 +1,91 @@
+erDiagram
+    USERS {
+        int id PK
+        varchar(128) password
+        timestamptz last_login "nullable"
+        boolean is_superuser
+        varchar(150) username UK
+        varchar(150) first_name
+        varchar(150) last_name
+        varchar(254) email
+        boolean is_staff
+        boolean is_active
+        timestamptz date_joined
+    }
+    PROFILES {
+        bigint id PK
+        int user_id FK, UK
+        bigint station_id FK "nullable"
+        bigint barangay_id FK "nullable"
+        varchar(150) full_name
+        text bio
+        varchar(20) role
+    }
+    USER_SETTINGS {
+        bigint id PK
+        int user_id FK, UK
+        boolean dark_mode
+        boolean email_notifications
+    }
+    STATIONS {
+        bigint id PK
+        varchar(150) name
+        varchar(255) address
+    }
+    BARANGAYS {
+        bigint id PK
+        bigint station_id FK "nullable"
+        varchar(100) name
+        varchar(100) city
+        geometry_MultiPolygon boundary_geometry "SRID 4326, nullable"
+    }
+    INCIDENT_CATEGORIES {
+        bigint id PK
+        varchar(255) category_name
+    }
+    INCIDENT_REPORTS {
+        bigint id PK
+        int user_id FK "nullable"
+        bigint category_id FK
+        bigint barangay_id FK "nullable"
+        timestamptz occurrence_timestamp
+        text narrative_description
+        text involved_parties
+        float8 latitude
+        float8 longitude
+        geography_Point location_point "SRID 4326, generated, nullable"
+        varchar(30) status
+        timestamptz created_at
+    }
+    EVIDENCE_FILES {
+        bigint id PK
+        bigint report_id FK
+        int uploaded_by_id FK "nullable"
+        varchar(100) file
+        varchar(255) original_name
+        timestamptz uploaded_at
+    }
+    GENERATED_REPORTS {
+        bigint id PK
+        int generated_by_id FK "nullable"
+        bigint barangay_id FK "nullable"
+        date date_range_start
+        date date_range_end
+        varchar(255) file_path
+        timestamptz generated_at
+    }
+
+    USERS ||--o| PROFILES : has
+    USERS ||--o| USER_SETTINGS : has
+    STATIONS |o--o{ BARANGAYS : covers
+    STATIONS |o--o{ PROFILES : employs
+    BARANGAYS |o--o{ PROFILES : "desk assignment"
+    USERS |o--o{ INCIDENT_REPORTS : records
+    INCIDENT_CATEGORIES ||--o{ INCIDENT_REPORTS : classifies
+    BARANGAYS |o--o{ INCIDENT_REPORTS : "location of"
+    INCIDENT_REPORTS ||--o{ EVIDENCE_FILES : contains
+    USERS |o--o{ EVIDENCE_FILES : uploads
+    USERS |o--o{ GENERATED_REPORTS : generates
+    BARANGAYS |o--o{ GENERATED_REPORTS : "filtered by"
+
+    
